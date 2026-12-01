@@ -5,19 +5,18 @@
 
 
 import React, { Suspense, lazy, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   AlertTriangle,
   ArrowRight,
-  BarChart3,
   ChevronDown,
   Eye,
   Loader2,
   LogOut,
   MessageCircle,
-  Palette,
-  QrCode,
   Save,
+  Settings,
   Share2,
   ShoppingBag,
   Store,
@@ -123,7 +122,13 @@ const MODAL_POPUP_SELECTOR = [
 
 function hasVisibleModalOrPopup(): boolean {
   if (typeof document === 'undefined') return false;
-  return Boolean(document.querySelector(MODAL_POPUP_SELECTOR));
+  const matches = document.querySelectorAll(MODAL_POPUP_SELECTOR);
+  for (let i = 0; i < matches.length; i += 1) {
+    const el = matches[i] as HTMLElement;
+    if (el.closest('[aria-hidden="true"]')) continue;
+    if (el.getClientRects().length > 0) return true;
+  }
+  return false;
 }
 
 const DashboardShell: React.FC = () => {
@@ -295,14 +300,26 @@ const DashboardShell: React.FC = () => {
   useEffect(() => {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
     let blurTimer: number | undefined;
+    let baselineHeight = window.visualViewport?.height || window.innerHeight;
+    let lastWidth = window.innerWidth;
 
     const evaluateInputAndKeyboard = () => {
       const focusedEditable = isEditableFormField(document.activeElement);
       const vv = window.visualViewport;
+      const currentWidth = window.innerWidth;
+      const currentVvHeight = vv?.height || window.innerHeight;
+
+      if (Math.abs(currentWidth - lastWidth) > 40) {
+        lastWidth = currentWidth;
+        baselineHeight = currentVvHeight;
+      } else if (!focusedEditable && currentVvHeight > baselineHeight) {
+        baselineHeight = currentVvHeight;
+      }
+
       const keyboardOpen =
-        Boolean(vv) &&
-        window.innerWidth <= 900 &&
-        window.innerHeight - (vv?.height || window.innerHeight) > 135;
+        currentWidth <= 900 &&
+        (window.innerHeight - currentVvHeight > 135 || baselineHeight - currentVvHeight > 140);
+
       setIsTypingOrKeyboardOpen(focusedEditable || keyboardOpen);
     };
 
@@ -327,12 +344,14 @@ const DashboardShell: React.FC = () => {
     document.addEventListener('focusin', handleFocusIn, true);
     document.addEventListener('focusout', handleFocusOut, true);
     window.visualViewport?.addEventListener('resize', evaluateInputAndKeyboard);
+    window.addEventListener('resize', evaluateInputAndKeyboard);
 
     return () => {
       if (blurTimer) window.clearTimeout(blurTimer);
       document.removeEventListener('focusin', handleFocusIn, true);
       document.removeEventListener('focusout', handleFocusOut, true);
       window.visualViewport?.removeEventListener('resize', evaluateInputAndKeyboard);
+      window.removeEventListener('resize', evaluateInputAndKeyboard);
     };
   }, []);
 
@@ -371,16 +390,16 @@ const DashboardShell: React.FC = () => {
     id: DashboardTab;
     label: string;
     Icon: React.ComponentType<{ size?: number; strokeWidth?: number }>;
+    isCenter?: boolean;
   }> = [
-    { id: 'cats', label: customTabLabel('cats', 'الأقسام'), Icon: Tags },
+    { id: 'set', label: 'الإعدادات', Icon: Settings },
+    { id: 'orders', label: 'الطلبات', Icon: ShoppingBag, isCenter: true },
+    { id: 'cats', label: 'الأقسام', Icon: Tags },
     {
       id: 'menu',
-      label: customTabLabel('menu', terms.isStore ? 'المنتجات' : 'العناصر'),
+      label: terms.isStore ? 'المنتجات' : 'العناصر',
       Icon: mobileMenuTabIcon,
     },
-    { id: 'stats', label: customTabLabel('stats', 'الإحصائيات'), Icon: BarChart3 },
-    { id: 'orders', label: customTabLabel('orders', 'الطلبات'), Icon: ShoppingBag },
-    { id: 'appearance', label: customTabLabel('appearance', 'المظهر'), Icon: Palette },
   ];
   const isMoreDockActive = drawerOpen || !mobileDockTabs.some((t) => t.id === activeTab);
 
@@ -857,61 +876,82 @@ const DashboardShell: React.FC = () => {
         </Suspense>
       )}
 
-      {/* MOBILE-ONLY FIXED BOTTOM NAVIGATION DOCK */}
-      <nav
-        className={`mp-dash-mobile-dock${hideMobileDock ? ' is-hidden' : ''}`}
-        aria-label="شريط التنقل السفلي"
-        aria-hidden={hideMobileDock || undefined}
-        dir="rtl"
-      >
-        {mobileDockTabs.map((tab) => {
-          const isActive = !drawerOpen && activeTab === tab.id;
-          const isLocked = isTabLocked(tab.id);
-          const IconComp = tab.Icon;
-          return (
+      {/* MOBILE-ONLY FIXED BOTTOM NAVIGATION DOCK (Portaled to body for cross-browser fixed positioning) */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <nav
+            className={`mp-dash-mobile-dock${hideMobileDock ? ' is-hidden' : ''}`}
+            aria-label="شريط التنقل السفلي"
+            aria-hidden={hideMobileDock || undefined}
+            dir="rtl"
+          >
             <button
-              key={tab.id}
               type="button"
-              className={`mp-dash-mobile-dock-btn${isActive ? ' is-active' : ''}`}
-              style={isLocked ? { opacity: 0.65 } : undefined}
-              onPointerEnter={() => void TAB_PREFETCHERS[tab.id]?.()}
-              onFocus={() => void TAB_PREFETCHERS[tab.id]?.()}
-              onClick={() => {
-                setActiveTab(tab.id);
-                setIsItemEditorOpen(false);
-                if (typeof window !== 'undefined') {
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }
-              }}
-              aria-current={isActive ? 'page' : undefined}
-              aria-label={tab.label}
+              className={`mp-dash-mobile-dock-btn${isMoreDockActive ? ' is-active' : ''}`}
+              onClick={() => setDrawerOpen(true)}
+              aria-expanded={drawerOpen}
+              aria-label="المزيد"
               tabIndex={hideMobileDock ? -1 : 0}
             >
               <span className="mp-dash-mobile-dock-ico">
-                <IconComp size={19} strokeWidth={isActive ? 2.2 : 1.75} />
-                {tab.id === 'orders' && newOrdersCount > 0 && (
-                  <span className="mp-dash-mobile-dock-dot" aria-hidden="true" />
-                )}
+                <span className="mp-dash-dock-hamburger" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </span>
               </span>
-              <span className="mp-dash-mobile-dock-lbl">{tab.label}</span>
+              <span className="mp-dash-mobile-dock-lbl">المزيد</span>
             </button>
-          );
-        })}
 
-        <button
-          type="button"
-          className={`mp-dash-mobile-dock-btn${isMoreDockActive ? ' is-active' : ''}`}
-          onClick={() => setDrawerOpen(true)}
-          aria-expanded={drawerOpen}
-          aria-label="المزيد"
-          tabIndex={hideMobileDock ? -1 : 0}
-        >
-          <span className="mp-dash-mobile-dock-ico">
-            <QrCode size={19} strokeWidth={isMoreDockActive ? 2.2 : 1.75} />
-          </span>
-          <span className="mp-dash-mobile-dock-lbl">المزيد</span>
-        </button>
-      </nav>
+            {mobileDockTabs.map((tab) => {
+              const isActive = !drawerOpen && activeTab === tab.id;
+              const isLocked = isTabLocked(tab.id);
+              const IconComp = tab.Icon;
+              const isCenter = Boolean(tab.isCenter);
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  className={`mp-dash-mobile-dock-btn${isCenter ? ' is-center' : ''}${isActive ? ' is-active' : ''}`}
+                  style={isLocked ? { opacity: 0.65 } : undefined}
+                  onPointerEnter={() => void TAB_PREFETCHERS[tab.id]?.()}
+                  onFocus={() => void TAB_PREFETCHERS[tab.id]?.()}
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    setIsItemEditorOpen(false);
+                    if (typeof window !== 'undefined') {
+                      try {
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      } catch {
+                        window.scrollTo(0, 0);
+                      }
+                    }
+                  }}
+                  aria-current={isActive ? 'page' : undefined}
+                  aria-label={tab.label}
+                  tabIndex={hideMobileDock ? -1 : 0}
+                >
+                  {isCenter ? (
+                    <span className="mp-dash-mobile-dock-center-orb">
+                      <IconComp size={20} strokeWidth={2.15} />
+                      {newOrdersCount > 0 && (
+                        <span className="mp-dash-mobile-dock-badge" aria-label={`${newOrdersCount} طلب جديد`}>
+                          {newOrdersCount > 99 ? '99+' : newOrdersCount}
+                        </span>
+                      )}
+                    </span>
+                  ) : (
+                    <span className="mp-dash-mobile-dock-ico">
+                      <IconComp size={19} strokeWidth={isActive ? 2.2 : 1.8} />
+                    </span>
+                  )}
+                  <span className="mp-dash-mobile-dock-lbl">{tab.label}</span>
+                </button>
+              );
+            })}
+          </nav>,
+          document.body
+        )}
     </div>
   );
 };
