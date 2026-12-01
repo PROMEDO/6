@@ -274,11 +274,11 @@ function MintPlusSealBadge() {
     <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
       <path
         d="M5.4 6.2C7.4 4.1 10.5 3 14 3C20.1 3 25 7.9 25 14C25 20.1 20.1 25 14 25C7.9 25 3 20.1 3 14C3 11.4 3.9 9 5.4 7.1L4.6 5.2L6.8 5.6Z"
-        fill="#00B67A"
+        fill="var(--pm-brand, #00B67A)"
       />
       <path
         d="M14 9.7V18.3M9.7 14H18.3"
-        stroke="#FFFFFF"
+        stroke="var(--pm-on-brand, #FFFFFF)"
         strokeWidth="2.35"
         strokeLinecap="round"
       />
@@ -289,12 +289,12 @@ function MintPlusSealBadge() {
 function LocationPinSealBadge() {
   return (
     <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-      <path d={SCALLOP_SEAL_PATH} fill="#0284C7" />
+      <path d={SCALLOP_SEAL_PATH} fill="var(--pm-brand, #0284C7)" />
       <path
         d="M14 8.2C11.4 8.2 9.4 10.2 9.4 12.7C9.4 16 14 20.2 14 20.2C14 20.2 18.6 16 18.6 12.7C18.6 10.2 16.6 8.2 14 8.2Z"
-        fill="#FFFFFF"
+        fill="var(--pm-on-brand, #FFFFFF)"
       />
-      <circle cx="14" cy="12.6" r="1.8" fill="#0284C7" />
+      <circle cx="14" cy="12.6" r="1.8" fill="var(--pm-brand, #0284C7)" />
     </svg>
   );
 }
@@ -340,8 +340,8 @@ function LoyaltyMedal3DIllustration() {
         </linearGradient>
       </defs>
       <ellipse cx="48" cy="80" rx="28" ry="5" fill="#0F172A" fillOpacity="0.08" />
-      <path d="M41 18L44 10" stroke="#00B67A" strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M49 20L55 13" stroke="#10B981" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M41 18L44 10" stroke="var(--pm-brand, #00B67A)" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M49 20L55 13" stroke="color-mix(in srgb, var(--pm-brand, #10B981) 80%, #FFFFFF)" strokeWidth="2.4" strokeLinecap="round" />
       <ellipse cx="62" cy="68" rx="14" ry="5.5" fill="#B45309" />
       <ellipse cx="62" cy="64.5" rx="14" ry="5.5" fill="url(#mpCoinGold)" />
       <ellipse cx="62" cy="59.5" rx="14" ry="5.5" fill="#B45309" />
@@ -350,13 +350,13 @@ function LoyaltyMedal3DIllustration() {
       <ellipse cx="62" cy="48" rx="14" ry="5.5" fill="#FDE68A" />
       <circle cx="63" cy="36" r="14.5" fill="url(#mpCoinGold)" stroke="#FEF3C7" strokeWidth="1.5" />
       <circle cx="63" cy="36" r="10.5" stroke="#D97706" strokeOpacity="0.45" strokeWidth="1.2" />
-      <path d="M29 53L25 75L35 69L41 75L42 54" fill="#00B67A" />
-      <path d="M43 53L44 74L51 68L57 73L52 52" fill="#059669" />
+      <path d="M29 53L25 75L35 69L41 75L42 54" fill="var(--pm-brand, #00B67A)" />
+      <path d="M43 53L44 74L51 68L57 73L52 52" fill="color-mix(in srgb, var(--pm-brand, #059669) 78%, #000000)" />
       <circle cx="38" cy="43" r="18.5" fill="url(#mpMedalFace)" stroke="#E2E8F0" strokeWidth="1.6" />
       <circle cx="38" cy="43" r="14.5" stroke="#CBD5E1" strokeWidth="1.1" />
       <path
         d="M38 32.5L40.9 38.4L47.4 39.3L42.7 43.9L43.8 50.4L38 47.3L32.2 50.4L33.3 43.9L28.6 39.3L35.1 38.4L38 32.5Z"
-        fill="#00B67A"
+        fill="var(--pm-brand, #00B67A)"
       />
     </svg>
   );
@@ -375,11 +375,11 @@ function LoyaltyCardCornerOrnament() {
       <circle cx="36" cy="24" r="11" fill="#FDE68A" stroke="#F59E0B" strokeWidth="1.2" />
       <ellipse cx="36" cy="41" rx="10" ry="4" fill="#F59E0B" />
       <ellipse cx="36" cy="37" rx="10" ry="4" fill="#FDE68A" />
-      <path d="M16 33L14 48L20 44L25 48L24 33" fill="#00B67A" />
+      <path d="M16 33L14 48L20 44L25 48L24 33" fill="var(--pm-brand, #00B67A)" />
       <circle cx="20" cy="27" r="12" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.2" />
       <path
         d="M20 20.5L21.9 24.3L26.1 24.9L23 27.9L23.8 32.1L20 30.1L16.2 32.1L17 27.9L13.9 24.9L18.1 24.3L20 20.5Z"
-        fill="#00B67A"
+        fill="var(--pm-brand, #00B67A)"
       />
     </svg>
   );

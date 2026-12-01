@@ -390,10 +390,9 @@ const DashboardShell: React.FC = () => {
     id: DashboardTab;
     label: string;
     Icon: React.ComponentType<{ size?: number; strokeWidth?: number }>;
-    isCenter?: boolean;
   }> = [
     { id: 'set', label: 'الإعدادات', Icon: Settings },
-    { id: 'orders', label: 'الطلبات', Icon: ShoppingBag, isCenter: true },
+    { id: 'orders', label: 'الطلبات', Icon: ShoppingBag },
     { id: 'cats', label: 'الأقسام', Icon: Tags },
     {
       id: 'menu',
@@ -907,12 +906,11 @@ const DashboardShell: React.FC = () => {
               const isActive = !drawerOpen && activeTab === tab.id;
               const isLocked = isTabLocked(tab.id);
               const IconComp = tab.Icon;
-              const isCenter = Boolean(tab.isCenter);
               return (
                 <button
                   key={tab.id}
                   type="button"
-                  className={`mp-dash-mobile-dock-btn${isCenter ? ' is-center' : ''}${isActive ? ' is-active' : ''}`}
+                  className={`mp-dash-mobile-dock-btn${isActive ? ' is-active' : ''}`}
                   style={isLocked ? { opacity: 0.65 } : undefined}
                   onPointerEnter={() => void TAB_PREFETCHERS[tab.id]?.()}
                   onFocus={() => void TAB_PREFETCHERS[tab.id]?.()}
@@ -931,20 +929,12 @@ const DashboardShell: React.FC = () => {
                   aria-label={tab.label}
                   tabIndex={hideMobileDock ? -1 : 0}
                 >
-                  {isCenter ? (
-                    <span className="mp-dash-mobile-dock-center-orb">
-                      <IconComp size={20} strokeWidth={2.15} />
-                      {newOrdersCount > 0 && (
-                        <span className="mp-dash-mobile-dock-badge" aria-label={`${newOrdersCount} طلب جديد`}>
-                          {newOrdersCount > 99 ? '99+' : newOrdersCount}
-                        </span>
-                      )}
-                    </span>
-                  ) : (
-                    <span className="mp-dash-mobile-dock-ico">
-                      <IconComp size={19} strokeWidth={isActive ? 2.2 : 1.8} />
-                    </span>
-                  )}
+                  <span className="mp-dash-mobile-dock-ico">
+                    <IconComp size={19} strokeWidth={isActive ? 2.2 : 1.8} />
+                    {tab.id === 'orders' && newOrdersCount > 0 && (
+                      <span className="mp-dash-mobile-dock-dot" aria-hidden="true" />
+                    )}
+                  </span>
                   <span className="mp-dash-mobile-dock-lbl">{tab.label}</span>
                 </button>
               );
