@@ -6,7 +6,25 @@
 
 import React, { Suspense, lazy, useEffect } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { AlertTriangle, ArrowRight, ChevronDown, Eye, Loader2, LogOut, MessageCircle, Save, Share2, Store, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  BarChart3,
+  ChevronDown,
+  Eye,
+  Loader2,
+  LogOut,
+  MessageCircle,
+  Palette,
+  QrCode,
+  Save,
+  Share2,
+  ShoppingBag,
+  Store,
+  Tags,
+  UtensilsCrossed,
+  X,
+} from 'lucide-react';
 import { AppLogo } from '../../components/AppLogo';
 import { AjaxConfirmModal } from '../../components/AjaxConfirmModal';
 import { PauseVisibilityModal } from '../../components/PauseVisibilityModal';
@@ -66,9 +84,53 @@ const TabFallback = () => (
   </div>
 );
 
+const NON_TEXT_INPUT_TYPES = new Set([
+  'checkbox',
+  'radio',
+  'range',
+  'color',
+  'file',
+  'button',
+  'submit',
+  'reset',
+  'hidden',
+]);
+
+function isEditableFormField(el: Element | null): boolean {
+  if (!el || !(el instanceof HTMLElement)) return false;
+  if (el.closest('.mp-dash-mobile-dock')) return false;
+  if (el.isContentEditable) return true;
+  if (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') return true;
+  if (el.tagName === 'INPUT') {
+    const inputType = ((el as HTMLInputElement).type || 'text').toLowerCase();
+    return !NON_TEXT_INPUT_TYPES.has(inputType);
+  }
+  return false;
+}
+
+const MODAL_POPUP_SELECTOR = [
+  '[role="dialog"][aria-modal="true"]',
+  '.mp-modal-backdrop',
+  '.mp-order-modal-overlay',
+  '.mp-addon-modal-overlay',
+  '.ajax-backdrop',
+  '.modal-backdrop',
+  '.mp-act-backdrop',
+  '.mp-modal-card',
+  '.mp-addon-modal-card',
+  '.mp-addon-preview-card',
+].join(', ');
+
+function hasVisibleModalOrPopup(): boolean {
+  if (typeof document === 'undefined') return false;
+  return Boolean(document.querySelector(MODAL_POPUP_SELECTOR));
+}
+
 const DashboardShell: React.FC = () => {
   const prefersReducedMotion = useReducedMotion();
   const [reportModalOpen, setReportModalOpen] = React.useState(false);
+  const [isTypingOrKeyboardOpen, setIsTypingOrKeyboardOpen] = React.useState(false);
+  const [hasSubpageModal, setHasSubpageModal] = React.useState(false);
   const {
     session,
     navTabs,
@@ -229,6 +291,98 @@ const DashboardShell: React.FC = () => {
 
   const localizedPlanTitle = resolvedPlan.plan.n;
   const lockedTooltip = 'متاح في الباقات الأعلى';
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    let blurTimer: number | undefined;
+
+    const evaluateInputAndKeyboard = () => {
+      const focusedEditable = isEditableFormField(document.activeElement);
+      const vv = window.visualViewport;
+      const keyboardOpen =
+        Boolean(vv) &&
+        window.innerWidth <= 900 &&
+        window.innerHeight - (vv?.height || window.innerHeight) > 135;
+      setIsTypingOrKeyboardOpen(focusedEditable || keyboardOpen);
+    };
+
+    const handleFocusIn = (e: FocusEvent) => {
+      if (blurTimer) {
+        window.clearTimeout(blurTimer);
+        blurTimer = undefined;
+      }
+      if (isEditableFormField(e.target as Element | null) || isEditableFormField(document.activeElement)) {
+        setIsTypingOrKeyboardOpen(true);
+      }
+    };
+
+    const handleFocusOut = () => {
+      if (blurTimer) window.clearTimeout(blurTimer);
+      blurTimer = window.setTimeout(() => {
+        evaluateInputAndKeyboard();
+      }, 130);
+    };
+
+    evaluateInputAndKeyboard();
+    document.addEventListener('focusin', handleFocusIn, true);
+    document.addEventListener('focusout', handleFocusOut, true);
+    window.visualViewport?.addEventListener('resize', evaluateInputAndKeyboard);
+
+    return () => {
+      if (blurTimer) window.clearTimeout(blurTimer);
+      document.removeEventListener('focusin', handleFocusIn, true);
+      document.removeEventListener('focusout', handleFocusOut, true);
+      window.visualViewport?.removeEventListener('resize', evaluateInputAndKeyboard);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const syncModalPresence = () => {
+      const next = hasVisibleModalOrPopup();
+      setHasSubpageModal((prev) => (prev === next ? prev : next));
+    };
+
+    syncModalPresence();
+    const observer = new MutationObserver(syncModalPresence);
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class', 'style', 'aria-hidden', 'open'],
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  const isShellModalOrEditorOpen =
+    drawerOpen ||
+    isItemEditorOpen ||
+    ajaxDialog.isOpen ||
+    Boolean(pauseModalTarget) ||
+    (branchModalOpen && branchesList.length > 0) ||
+    Boolean(purchaseModalPlan) ||
+    shareModalOpen ||
+    reportModalOpen;
+
+  const hideMobileDock = isShellModalOrEditorOpen || isTypingOrKeyboardOpen || hasSubpageModal;
+
+  const mobileMenuTabIcon = navTabs.find((t) => t.id === 'menu')?.Icon || UtensilsCrossed;
+  const mobileDockTabs: Array<{
+    id: DashboardTab;
+    label: string;
+    Icon: React.ComponentType<{ size?: number; strokeWidth?: number }>;
+  }> = [
+    { id: 'cats', label: customTabLabel('cats', 'الأقسام'), Icon: Tags },
+    {
+      id: 'menu',
+      label: customTabLabel('menu', terms.isStore ? 'المنتجات' : 'العناصر'),
+      Icon: mobileMenuTabIcon,
+    },
+    { id: 'stats', label: customTabLabel('stats', 'الإحصائيات'), Icon: BarChart3 },
+    { id: 'orders', label: customTabLabel('orders', 'الطلبات'), Icon: ShoppingBag },
+    { id: 'appearance', label: customTabLabel('appearance', 'المظهر'), Icon: Palette },
+  ];
+  const isMoreDockActive = drawerOpen || !mobileDockTabs.some((t) => t.id === activeTab);
 
   const showBottomSaveButton =
     activeTab === 'set' ||
@@ -702,6 +856,62 @@ const DashboardShell: React.FC = () => {
           />
         </Suspense>
       )}
+
+      {/* MOBILE-ONLY FIXED BOTTOM NAVIGATION DOCK */}
+      <nav
+        className={`mp-dash-mobile-dock${hideMobileDock ? ' is-hidden' : ''}`}
+        aria-label="شريط التنقل السفلي"
+        aria-hidden={hideMobileDock || undefined}
+        dir="rtl"
+      >
+        {mobileDockTabs.map((tab) => {
+          const isActive = !drawerOpen && activeTab === tab.id;
+          const isLocked = isTabLocked(tab.id);
+          const IconComp = tab.Icon;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              className={`mp-dash-mobile-dock-btn${isActive ? ' is-active' : ''}`}
+              style={isLocked ? { opacity: 0.65 } : undefined}
+              onPointerEnter={() => void TAB_PREFETCHERS[tab.id]?.()}
+              onFocus={() => void TAB_PREFETCHERS[tab.id]?.()}
+              onClick={() => {
+                setActiveTab(tab.id);
+                setIsItemEditorOpen(false);
+                if (typeof window !== 'undefined') {
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+              }}
+              aria-current={isActive ? 'page' : undefined}
+              aria-label={tab.label}
+              tabIndex={hideMobileDock ? -1 : 0}
+            >
+              <span className="mp-dash-mobile-dock-ico">
+                <IconComp size={19} strokeWidth={isActive ? 2.2 : 1.75} />
+                {tab.id === 'orders' && newOrdersCount > 0 && (
+                  <span className="mp-dash-mobile-dock-dot" aria-hidden="true" />
+                )}
+              </span>
+              <span className="mp-dash-mobile-dock-lbl">{tab.label}</span>
+            </button>
+          );
+        })}
+
+        <button
+          type="button"
+          className={`mp-dash-mobile-dock-btn${isMoreDockActive ? ' is-active' : ''}`}
+          onClick={() => setDrawerOpen(true)}
+          aria-expanded={drawerOpen}
+          aria-label="المزيد"
+          tabIndex={hideMobileDock ? -1 : 0}
+        >
+          <span className="mp-dash-mobile-dock-ico">
+            <QrCode size={19} strokeWidth={isMoreDockActive ? 2.2 : 1.75} />
+          </span>
+          <span className="mp-dash-mobile-dock-lbl">المزيد</span>
+        </button>
+      </nav>
     </div>
   );
 };
