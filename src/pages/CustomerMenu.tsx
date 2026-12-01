@@ -8028,6 +8028,11 @@ const PublicMenuContent: React.FC<PublicMenuContentProps> = ({
                                   const flatFee = Number(z.fee ?? z.cities?.[0]?.fee ?? 0) || 0;
                                   const subCount = Array.isArray(z.cities) ? z.cities.length : 0;
                                   const hasSub = subCount > 1;
+                                  const subLabel = hasSub
+                                    ? `${subCount} ${subCount <= 10 ? 'أحياء متاحة' : 'حي متاح'} — اضغط لاختيار الحي`
+                                    : flatFee > 0
+                                    ? `أجرة التوصيل: ${fmtMoney(flatFee)}`
+                                    : 'توصيل مجاني';
                                   return (
                                     <button
                                       key={`${label}-${idx}`}
@@ -8046,25 +8051,21 @@ const PublicMenuContent: React.FC<PublicMenuContentProps> = ({
                                     >
                                       <span className="pm-zone-row-start">
                                         <span className="pm-zone-row-ico" aria-hidden="true">
-                                          <MapPin size={14} />
+                                          <MapPin size={16} />
                                         </span>
-                                        <span className="pm-zone-row-name">{label}</span>
+                                        <span className="pm-zone-row-copy">
+                                          <span className="pm-zone-row-name">{label}</span>
+                                          <span
+                                            className={`pm-zone-row-sub tabular-nums ${
+                                              !hasSub && flatFee <= 0 ? 'is-free' : ''
+                                            }`}
+                                          >
+                                            {subLabel}
+                                          </span>
+                                        </span>
                                       </span>
-                                      <span className="pm-zone-row-end">
-                                        <span
-                                          className={`pm-zone-row-fee tabular-nums ${
-                                            hasSub ? 'is-multi' : flatFee > 0 ? 'is-paid' : 'is-free'
-                                          }`}
-                                        >
-                                          {hasSub
-                                            ? `${subCount} أحياء · اختر`
-                                            : flatFee > 0
-                                            ? fmtMoney(flatFee)
-                                            : 'توصيل مجاني'}
-                                        </span>
-                                        <span className={`pm-zone-row-check ${selected ? 'is-on' : ''}`}>
-                                          {selected && <Check size={12} strokeWidth={3} />}
-                                        </span>
+                                      <span className={`pm-zone-row-cta ${selected ? 'is-on' : ''}`}>
+                                        {selected ? 'مُحدد ✓' : 'اختيار'}
                                       </span>
                                     </button>
                                   );
@@ -8190,8 +8191,11 @@ const PublicMenuContent: React.FC<PublicMenuContentProps> = ({
                                 setZoneDropdownOpen(false);
                               }}
                             >
-                              <MessageCircle size={13} aria-hidden="true" />
-                              <span>حيّي غير موجود؟ اضغط هنا للتنسيق مع الكاشير</span>
+                              <span className="pm-zone-subcities-unlisted-start">
+                                <MessageCircle size={14} aria-hidden="true" />
+                                <span>منطقتي غير موجودة بالقائمة</span>
+                              </span>
+                              <span className="pm-zone-subcities-unlisted-pill">اختيار</span>
                             </button>
                           </div>
                         )}
